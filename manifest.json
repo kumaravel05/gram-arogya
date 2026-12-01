@@ -1,0 +1,14 @@
+{
+  "name": "Gram Arogya - Village Hazard Tracker",
+  "short_name": "Gram Arogya",
+  "description": "Village health hazard reporting and task tracking app",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eaf1ef",
+  "theme_color": "#0f5c57",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

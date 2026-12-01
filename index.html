@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gram Arogya</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f5c57">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf1ef;--card:#fff;--ink:#14302f;--mute:#5a7170;--line:#c9d8d5;--brand:#0f5c57;--on:#fff;--A:#b3261e;--B:#c77d00;--C:#2e7d4f;--soft:#dcebe8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b1a;--card:#172625;--ink:#e3efed;--mute:#9bb5b2;--line:#2c4442;--brand:#4cc2b8;--on:#0b1c1b;--A:#ff8a80;--B:#ffc15a;--C:#7bd6a0;--soft:#1f3532}}
+:root[data-theme="dark"]{--bg:#0f1b1a;--card:#172625;--ink:#e3efed;--mute:#9bb5b2;--line:#2c4442;--brand:#4cc2b8;--on:#0b1c1b;--A:#ff8a80;--B:#ffc15a;--C:#7bd6a0;--soft:#1f3532}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+header{background:var(--brand);color:var(--on);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{margin:0;font-size:19px}header small{opacity:.85;font-size:13px;display:block}
+main{max-width:860px;margin:0 auto;padding:16px}
+h2{font-size:19px;margin:0 0 4px}h3{font-size:16px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 10px}
+label{display:block;font-weight:700;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+input[readonly]{opacity:.8}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.btn{display:inline-block;border:0;border-radius:8px;padding:12px 18px;font:inherit;font-weight:700;background:var(--brand);color:var(--on);cursor:pointer}
+.btn.alt{background:var(--soft);color:var(--ink)}.btn.sm{padding:7px 12px;font-size:14px}.btn.full{width:100%;margin-top:14px}
+header .btn{background:var(--on);color:var(--brand)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;border:2px solid currentColor}
+.pHigh{color:var(--A)}.pMedium{color:var(--B)}.pLow{color:var(--C)}.st{color:var(--mute)}.ok{color:var(--C)}.no{color:var(--A)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute)}
+.thumbs{display:flex;gap:4px;flex-wrap:wrap}.thumb{width:48px;height:38px;border-radius:6px;object-fit:cover;border:1px solid var(--line)}
+.cap{width:100%;max-height:300px;object-fit:cover;border-radius:10px;background:#000;display:block}
+.empty{color:var(--mute);text-align:center;padding:18px}
+.info{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:15px}.info b{color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:700;max-width:92%;text-align:center}
+a{color:var(--brand);font-weight:700}td input,td select{padding:7px;font-size:14px;margin-bottom:6px}
+</style></head><body>
+<header><div><h1>Gram Arogya</h1><small>Village hazard tracker</small></div><div id="hr"></div></header>
+<main id="app"></main>
+<script>
+const KEY="ga_ra",R=10,NEAR=100;
+const ROLES={public:"Public User",inspector:"Health Inspector",worker:"Workers"};
+const db={get(){try{return JSON.parse(localStorage.getItem(KEY))||{users:{},reports:[],groups:{},landmarks:[],seq:0,session:""}}catch(e){return{users:{},reports:[],groups:{},landmarks:[],seq:0,session:""}}},set(d){try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch(e){return false}}};
+let D=db.get(),stream=null,wid=null;
+const S={user:D.users[D.session]||null,cam:false,geo:null,photo:"",pgeo:null,idimg:"",lrole:"public",asg:null,pf:null,toast:"",f:{}};
+const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function dist(a,b){const r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 12742000*Math.asin(Math.sqrt(x))}
+function toast(m){S.toast=m;render();setTimeout(()=>{S.toast="";render()},2400)}
+function save(){if(!db.set(D))toast("Storage is full. Could not save.")}
+const first=gid=>D.reports.find(r=>r.id==gid),members=gid=>D.reports.filter(r=>r.gid==gid);
+const fmt=t=>new Date(t).toLocaleDateString();
+/* camera (live, geotagged) */
+function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(wid!=null){navigator.geolocation.clearWatch(wid);wid=null}S.cam=false}
+async function cam(){
+ if(!navigator.mediaDevices||!navigator.geolocation)return toast("This device can’t use camera or location");
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false})}catch(e){return toast("Camera is blocked. Allow camera access and try again.")}
+ S.cam=true;S.geo=null;render();
+ wid=navigator.geolocation.watchPosition(p=>{S.geo=[p.coords.latitude,p.coords.longitude,p.coords.accuracy];const g=$("#gx");if(g)g.textContent="Location locked: "+S.geo[0].toFixed(5)+", "+S.geo[1].toFixed(5)+" (±"+Math.round(S.geo[2])+" m)"},()=>{const g=$("#gx");if(g)g.textContent="Location is blocked. Allow location to take the photo."},{enableHighAccuracy:true,timeout:20000,maximumAge:0})}
+const PLUSA="23456789CFGHJMPQRVWX";
+function plusCode(la,lo){let a=Math.round((Math.min(la,89.999999)+90)*2.5e7),b=Math.round((lo+180)*8.192e6),g="",p="";
+ for(let i=0;i<5;i++){g=PLUSA[(a%5)*4+b%4]+g;a=Math.floor(a/5);b=Math.floor(b/4)}
+ for(let i=0;i<5;i++){p=PLUSA[a%20]+PLUSA[b%20]+p;a=Math.floor(a/20);b=Math.floor(b/20)}
+ return p.slice(4,8)+"+"+p.slice(8).toLowerCase()+g[0].toLowerCase()}
+function stampDate(){const d=new Date(),p=n=>String(n).padStart(2,"0"),o=-d.getTimezoneOffset(),s=o<0?"-":"+";return d.toLocaleDateString("en-IN",{weekday:"long"})+", "+p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear()+" "+d.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"})+" GMT "+s+p(Math.floor(Math.abs(o)/60))+":"+p(Math.abs(o)%60)}
+const placeIn=()=>`<label for="pl">Place name on photo</label><input id="pl" value="${esc(D.place||"")}" placeholder="Village, district, state" autocomplete="off" oninput="D.place=this.value;save()">`;
+function stamp(x,W,H,g){
+ const P=.02*W,h=.22*W,Y=H-P-h,tx=P+h+.012*W,tw=W-P-tx,f=.03*W,pl=(D.place||"").trim();
+ const rr=(X,Y2,w,hh,r)=>{x.beginPath();if(x.roundRect)x.roundRect(X,Y2,w,hh,r);else x.rect(X,Y2,w,hh)};
+ x.save();rr(P,Y,h,h,.012*W);x.clip();
+ x.fillStyle="#7c8f6a";x.fillRect(P,Y,h,h);const sd=Math.floor(Math.abs(g[0]*1e4+g[1]*1e4));
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++){x.fillStyle=(i*3+j+sd)%3?"#b9ae98":"#8fa57a";x.fillRect(P+h*(.04+i*.32),Y+h*(.04+j*.32),h*.26,h*.26)}
+ const cx=P+h/2,cy=Y+h*.42;x.fillStyle="#d93025";x.beginPath();x.arc(cx,cy,h*.1,0,7);x.fill();x.beginPath();x.moveTo(cx-h*.08,cy+h*.06);x.lineTo(cx,cy+h*.26);x.lineTo(cx+h*.08,cy+h*.06);x.fill();x.fillStyle="#fff";x.beginPath();x.arc(cx,cy,h*.04,0,7);x.fill();x.restore();
+ x.fillStyle="rgba(0,0,0,.55)";rr(W-P-.26*W,Y-.055*W,.26*W,.055*W,.01*W);x.fill();
+ x.fillStyle="#fff";x.font="bold "+.026*W+"px sans-serif";x.fillText("Gram Arogya",W-P-.24*W,Y-.017*W,.22*W);
+ x.fillStyle="rgba(0,0,0,.55)";rr(tx,Y,tw,h,.012*W);x.fill();
+ const L=[[pl||"Location",1],[plusCode(g[0],g[1])+(pl?", "+pl:""),0],["Lat "+g[0].toFixed(6)+"°  Long "+g[1].toFixed(6)+"°",0],[stampDate(),0],["Note : Captured by Gram Arogya",0]];
+ x.fillStyle="#fff";L.forEach((l,i)=>{x.font=(l[1]?"bold "+f*1.25:f)+"px sans-serif";x.fillText(l[0],tx+.015*W,Y+.045*W+i*.038*W,tw-.03*W)})}
+function snap(){
+ const v=$("#v");if(!S.geo)return toast("Wait for the location to lock first");
+ if(!v||!v.videoWidth)return toast("Camera is not ready yet");
+ const k=Math.min(1,640/v.videoWidth),c=document.createElement("canvas");c.width=v.videoWidth*k;c.height=v.videoHeight*k;
+ const x=c.getContext("2d");x.drawImage(v,0,0,c.width,c.height);
+ stamp(x,c.width,c.height,S.geo);
+ S.photo=c.toDataURL("image/jpeg",.6);S.pgeo=S.geo.slice(0,2);stop();render()}
+const SPOTS=[["Spot A",0,0],["Spot A, 5 m away",5,0],["Spot B, 200 m away",200,0],["School site, 50 m from Spot A",0,50]];
+const tpos=i=>[11+SPOTS[i][2]*9e-6,78+SPOTS[i][1]*9e-6];
+const spotOpts=()=>SPOTS.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join("");
+function testPhoto(i){const c=document.createElement("canvas");c.width=640;c.height=480;const x=c.getContext("2d");x.fillStyle="#a9c4f5";x.fillRect(0,0,640,300);x.fillStyle="#a39477";x.fillRect(0,300,640,180);x.fillStyle="#2b7bb9";x.beginPath();x.ellipse(320,350,150,50,0,0,7);x.fill();x.fillStyle="#fff";x.font="bold 28px sans-serif";x.textAlign="center";x.fillText("TEST PHOTO: "+SPOTS[i][0],320,50);x.textAlign="left";stamp(x,640,480,tpos(i));return c.toDataURL("image/jpeg",.6)}
+function testShot(){const i=+$("#ts").value;S.photo=testPhoto(i);S.pgeo=tpos(i);render()}
+function addLmT(){const n=$("#lm").value.trim();if(!n)return toast("Enter a name for the landmark");const p=tpos(+$("#tl").value);D.landmarks.push({name:n,type:$("#lt").value,lat:p[0],lng:p[1]});save();S.f={};toast("Landmark saved at test location")}
+function camBox(){return S.photo?`<img class="cap" src="${S.photo}" alt="Captured photo stamped with GPS and time"><p class="sub" style="margin-top:8px">Location saved: ${S.pgeo[0].toFixed(5)}, ${S.pgeo[1].toFixed(5)}</p><button class="btn alt sm" onclick="S.photo='';S.pgeo=null;cam()">Retake</button>`:S.cam?`${placeIn()}<video id="v" class="cap" autoplay playsinline muted></video><p class="sub" id="gx" style="margin-top:8px">Finding your location…</p><button class="btn full" onclick="snap()">Take photo</button>`:`${placeIn()}<button class="btn alt full" onclick="cam()">Open camera</button><p class="sub" style="margin-top:8px">Live geo-tagged photo only. No gallery uploads.</p><div style="margin-top:12px;padding:10px;border-radius:8px;background:var(--soft)"><b style="font-size:14px">Testing without a camera or GPS</b><p class="sub" style="margin:2px 0 8px">Pick a test location. Spots A and “5 m away” group together.</p><select id="ts" aria-label="Test location">${spotOpts()}</select><button class="btn alt sm" onclick="testShot()">Use test photo and location</button></div>`}
+/* LOGIN (one time) */
+function login(){const r=S.lrole;
+ return`<div class="card"><h2>Login</h2><p class="sub">Needed only one time on this device.</p>
+ <label for="nm">Name</label><input id="nm" autocomplete="name">
+ <label for="ph">Phone number</label><input id="ph" inputmode="tel" placeholder="98xxx xxxxx">
+ <label for="rl">Role</label><select id="rl" onchange="S.lrole=this.value;render()">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===r?"selected":""}>${v}</option>`).join("")}</select>
+ ${r!=="public"?`<label for="idn">${r==="inspector"?"Health department ID number":"Worker ID number"}</label><input id="idn">
+ <label for="idf">${r==="inspector"?"Upload health department ID photo (proof)":"Upload worker ID photo (proof)"}</label><input id="idf" type="file" accept="image/*" onchange="idPick(this)">${S.idimg?`<img class="thumb" style="margin-top:8px;width:96px;height:72px" src="${S.idimg}" alt="ID photo">`:""}`:""}
+ <button class="btn full" onclick="enter()">Continue</button></div>
+ <div class="card"><h3>Test accounts</h3><p class="sub">For checking the app. Tap a role to sign in without an ID photo.</p><div class="row" style="justify-content:flex-start"><button class="btn alt sm" onclick="demo('public')">Public User</button><button class="btn alt sm" onclick="demo('inspector')">Health Inspector</button><button class="btn alt sm" onclick="demo('worker')">Worker</button><button class="btn alt sm" onclick="localStorage.removeItem(KEY);D=db.get();S.user=null;S.f={};toast('All test data cleared')">Reset all data</button></div></div>`}
+function idPick(el){const f=el.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,480/im.width),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);S.idimg=c.toDataURL("image/jpeg",.6);URL.revokeObjectURL(u);render()};im.src=u}
+function enter(){
+ const name=$("#nm").value.trim(),ph=$("#ph").value.replace(/\D/g,""),role=S.lrole;
+ if(!name||ph.length<10)return toast("Enter your name and a 10-digit phone number");
+ const old=D.users[ph];let u={name,ph,role};
+ if(role!=="public"){if(old&&old.role===role){u.idno=old.idno;u.idimg=old.idimg}else{const no=$("#idn").value.trim();if(!no||!S.idimg)return toast("Enter the ID number and upload the ID photo");u.idno=no;u.idimg=S.idimg}}
+ D.users[ph]=u;D.session=ph;save();S.user=u;S.idimg="";S.f={};render()}
+const DEMO={public:{name:"Meena",ph:"9840011111",role:"public"},inspector:{name:"Dr. Ravi",ph:"9840022222",role:"inspector",idno:"HI-1001",idimg:""},worker:{name:"Selvam",ph:"9840033333",role:"worker",idno:"WK-2001",idimg:""}};
+function demo(r){Object.values(DEMO).forEach(u=>{D.users[u.ph]=D.users[u.ph]||u});D.session=DEMO[r].ph;save();S.user=D.users[D.session];S.f={};render()}
+function logout(){stop();D.session="";save();S.user=null;S.photo="";S.pgeo=null;S.asg=S.pf=null;S.f={};render()}
+/* PUBLIC USER */
+function pub(){const mine=D.reports.filter(r=>r.ph===S.user.ph).sort((a,b)=>b.id-a.id);
+ return`<div class="card"><h2>Report a problem</h2>
+ <label for="pn">Name</label><input id="pn" value="${esc(S.user.name)}" readonly>
+ <label for="pp">Phone number</label><input id="pp" value="${esc(S.user.ph)}" readonly>
+ <label for="ds">Description (optional)</label><textarea id="ds" rows="2"></textarea>
+ <label>Geo-tag photo</label>${camBox()}
+ <button class="btn full" onclick="report()">Report</button></div>
+ <h2 style="margin:18px 0 8px">My reports (${mine.length})</h2>
+ ${mine.length?mine.map(r=>{const g=D.groups[r.gid];return`<div class="card"><div class="row"><h3>${fmt(r.time)}</h3><span class="pill ${g.status==="done"?"ok":"st"}">${g.status==="done"?"Resolved":g.status==="new"?"Reported":"Assigned to worker"}</span></div>${r.desc?`<p class="sub">${esc(r.desc)}</p>`:""}<img class="cap" style="max-height:150px" src="${r.img}" alt="Your photo"></div>`}).join(""):`<div class="empty">No reports yet.</div>`}`}
+function report(){
+ if(!S.photo||!S.pgeo)return toast("Take a geo-tagged photo first");
+ const id=++D.seq,p=S.pgeo;let gid=id;
+ for(const r of D.reports){const g=D.groups[r.gid];if(g.status!=="done"&&dist([r.lat,r.lng],p)<=R){gid=r.gid;break}}
+ if(gid===id)D.groups[id]={status:"new",priority:"",reason:"",worker:"",proof:"",pgeo:null};
+ D.reports.push({id,gid,ph:S.user.ph,name:S.user.name,desc:($("#ds").value||"").trim(),lat:p[0],lng:p[1],img:S.photo,time:Date.now()});
+ save();S.photo="";S.pgeo=null;S.f={};toast(gid===id?"Report sent":"Report sent and joined a nearby report")}
+/* HEALTH INSPECTOR */
+const rank={High:0,Medium:1,Low:2,"":3};
+function insp(){
+ const gids=[...new Set(D.reports.map(r=>r.gid))].sort((a,b)=>rank[D.groups[a].priority]-rank[D.groups[b].priority]||b-a);
+ const workers=Object.values(D.users).filter(u=>u.role==="worker");
+ return`<div class="card"><h2>Health Inspector</h2><div class="info"><b>Name</b><span>${esc(S.user.name)}</span><b>Phone</b><span>${esc(S.user.ph)}</span><b>ID</b><span>${esc(S.user.idno)}</span></div></div>
+ ${S.asg?`<div class="card" style="border-color:var(--brand)"><h3>Assign report ${gids.indexOf(S.asg)+1} to a worker</h3>${workers.length?`<label for="wk">Worker</label><select id="wk">${workers.map(w=>`<option value="${w.ph}">${esc(w.name)} (${esc(w.idno)})</option>`).join("")}</select><div class="row" style="justify-content:flex-start;margin-top:12px"><button class="btn" onclick="assign()">Assign</button><button class="btn alt" onclick="S.asg=null;render()">Cancel</button></div>`:`<p class="sub">No workers yet. Workers appear here after they log in with the Workers role.</p><button class="btn alt" onclick="S.asg=null;render()">Close</button>`}</div>`:""}
+ <div class="card"><h2>List of reports</h2><p class="sub">Reports of the same issue within ${R} m are grouped. Highest priority first.</p>
+ ${gids.length?`<div class="tw"><table><thead><tr><th>S.No</th><th>Date</th><th>List of reports</th><th>No. of reports</th><th>Reason</th><th>Assign</th></tr></thead><tbody>
+ ${gids.map((gid,i)=>{const g=D.groups[gid],m=members(gid),f=m[0],w=D.users[g.worker];return`<tr><td>${i+1}</td><td>${fmt(f.time)}</td>
+ <td><div class="thumbs">${m.slice(0,4).map(x=>`<img class="thumb" src="${x.img}" alt="Report photo">`).join("")}${m.length>4?`<span class="sub">+${m.length-4}</span>`:""}</div><a href="https://www.openstreetmap.org/?mlat=${f.lat}&mlon=${f.lng}#map=18/${f.lat}/${f.lng}" target="_blank" rel="noopener">Map</a></td>
+ <td><b>${m.length}</b></td>
+ <td><select aria-label="Priority" onchange="setP(${gid},this.value)">${["","High","Medium","Low"].map(p=>`<option ${g.priority===p?"selected":""} value="${p}">${p||"Priority…"}</option>`).join("")}</select>
+ <input aria-label="Reason" value="${esc(g.reason)}" placeholder="Reason" onchange="setR(${gid},this.value)"><button class="btn alt sm" onclick="auto(${gid})">Auto-fill</button></td>
+ <td>${g.status==="done"?`<span class="pill ok">Completed</span><div class="sub">${esc(w?w.name:"")}</div><img class="thumb" src="${g.proof}" alt="Proof photo">${g.comment?`<div class="sub">Worker: “${esc(g.comment)}”</div>`:""}`:g.worker?`<span class="pill st">${g.status==="notdone"?"Not done":"Assigned"}</span><div class="sub">${esc(w?w.name:"")}</div>${g.status==="notdone"&&g.comment?`<div class="sub no">Worker: “${esc(g.comment)}”</div>`:""}`:`<button class="btn sm" onclick="S.asg=${gid};render()">Click here</button>`}</td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">No reports yet.</div>`}</div>
+ <div class="card"><h2>Landmarks</h2><p class="sub">Schools, hospitals and similar places nearby raise priority. Stand at the place and save it.</p>
+ ${D.landmarks.map(l=>`<div class="sub">• ${esc(l.type)}: ${esc(l.name)}</div>`).join("")}
+ <label for="lm">Name</label><input id="lm"><label for="lt">Type</label><select id="lt"><option>School</option><option>Hospital</option><option>Anganwadi</option><option>Drinking water source</option></select>
+ <button class="btn alt full" onclick="addLm()">Save at my location</button><label for="tl">Or use a test location</label><select id="tl">${spotOpts()}</select><button class="btn alt full" onclick="addLmT()">Save at test location</button></div>`}
+function setP(g,v){D.groups[g].priority=v;save()}
+function setR(g,v){D.groups[g].reason=v;save()}
+function auto(gid){
+ const g=D.groups[gid],m=members(gid),f=m[0];let best=null;
+ for(const l of D.landmarks){const d=dist([f.lat,f.lng],[l.lat,l.lng]);if(d<=NEAR&&(!best||d<best.d))best={l,d}}
+ const bits=[];let p=m.length>=3?"High":m.length==2?"Medium":"Low";
+ if(best){p="High";bits.push(`${best.l.type} “${best.l.name}” within ${Math.round(best.d)} m`)}
+ bits.push(`Reported by ${m.length} user${m.length>1?"s":""}`);
+ g.priority=p;g.reason=bits.join(". ");save();render()}
+function addLm(){
+ const n=$("#lm").value.trim();if(!n)return toast("Enter a name for the landmark");
+ if(!navigator.geolocation)return toast("Location is not available");
+ navigator.geolocation.getCurrentPosition(p=>{D.landmarks.push({name:n,type:$("#lt").value,lat:p.coords.latitude,lng:p.coords.longitude});save();S.f={};toast("Landmark saved")},()=>toast("Location is blocked. Allow location access."),{enableHighAccuracy:true,timeout:15000})}
+function assign(){const g=D.groups[S.asg];g.worker=$("#wk").value;g.status="assigned";S.asg=null;save();toast("Assigned")}
+/* WORKER */
+function work(){
+ const gids=Object.keys(D.groups).filter(k=>D.groups[k].worker===S.user.ph&&members(k).length).sort((a,b)=>b-a);
+ return`<div class="card"><h2>Worker</h2><div class="info"><b>Name</b><span>${esc(S.user.name)}</span><b>Phone</b><span>${esc(S.user.ph)}</span><b>ID</b><span>${esc(S.user.idno)}</span></div></div>
+ ${S.pf?`<div class="card" style="border-color:var(--brand)"><h3>Proof of completion</h3><p class="sub">Take a live photo of the cleaned place.</p>${camBox()}<label for="wc">Comment (optional)</label><textarea id="wc" rows="2" placeholder="Anything the inspector should know"></textarea><div class="row" style="justify-content:flex-start;margin-top:12px"><button class="btn" onclick="done()">Submit proof</button><button class="btn alt" onclick="stop();S.pf=null;S.photo='';S.pgeo=null;render()">Cancel</button></div></div>`:""}
+ ${S.nd?`<div class="card" style="border-color:var(--B)"><h3>Why was it not completed?</h3><p class="sub">A comment is required.</p><label for="wc">Comment (required)</label><textarea id="wc" rows="3"></textarea><div class="row" style="justify-content:flex-start;margin-top:12px"><button class="btn" onclick="notdone()">Submit</button><button class="btn alt" onclick="S.nd=null;render()">Cancel</button></div></div>`:""}
+ <div class="card"><h2>List of tasks</h2>${gids.length?`<div class="tw"><table><thead><tr><th>S.No</th><th>Date</th><th>Task</th><th>No. of reports</th><th>Status</th><th>Proof</th></tr></thead><tbody>
+ ${gids.map((gid,i)=>{const g=D.groups[gid],m=members(gid),f=m[0];return`<tr><td>${i+1}</td><td>${fmt(f.time)}</td>
+ <td>${g.reason?esc(g.reason):"Clean up the reported problem"}${f.desc?`<div class="sub">${esc(f.desc)}</div>`:""}<a href="https://www.openstreetmap.org/?mlat=${f.lat}&mlon=${f.lng}#map=18/${f.lat}/${f.lng}" target="_blank" rel="noopener">Directions</a></td>
+ <td>${m.length}</td>
+ <td>${g.status==="done"?`<span class="pill ok">✓ Done</span>${g.comment?`<div class="sub">“${esc(g.comment)}”</div>`:""}`:`<button class="btn sm" aria-label="Completed" onclick="openW('y',${gid})">✓</button> <button class="btn alt sm" aria-label="Not completed" onclick="openW('n',${gid})">✗</button>${g.status==="notdone"?`<div class="sub no">Not done: ${esc(g.comment||"")}</div>`:""}`}</td>
+ <td>${g.status==="done"?`<img class="thumb" src="${g.proof}" alt="Proof photo">`:""}</td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">No tasks assigned yet.</div>`}</div>`}
+function openW(k,g){stop();const e=$("#wc");if(e)e.value="";S.f.wc="";S.pf=k==="y"?g:null;S.nd=k==="n"?g:null;S.photo="";S.pgeo=null;render()}
+function notdone(){const c=($("#wc").value||"").trim();if(!c)return toast("A comment is required when the task is not completed");const g=D.groups[S.nd];g.status="notdone";g.comment=c;g.proof="";S.nd=null;S.f={};save();toast("Marked as not completed")}
+function done(){if(!S.photo||!S.pgeo)return toast("Take the proof photo first");const g=D.groups[S.pf];g.comment=($("#wc").value||"").trim();g.status="done";g.proof=S.photo;g.pgeo=S.pgeo;S.pf=null;S.photo="";S.pgeo=null;S.f={};save();toast("Task completed. Proof saved.")}
+/* SHELL */
+const IDS=["nm","ph","idn","ds","lm","ts","tl","wc"];
+function render(){
+ IDS.forEach(k=>{const e=$("#"+k);if(e&&!e.readOnly)S.f[k]=e.value});
+ $("#hr").innerHTML=S.user?`<span style="font-size:14px">${esc(ROLES[S.user.role])}</span> <button class="btn sm" onclick="logout()">Log out</button>`:"";
+ const v=!S.user?login():S.user.role==="inspector"?insp():S.user.role==="worker"?work():pub();
+ $("#app").innerHTML=v+(S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:"");
+ IDS.forEach(k=>{const e=$("#"+k);if(e&&!e.readOnly&&S.f[k]!==undefined)e.value=S.f[k]});
+ if(S.cam&&stream&&$("#v"))$("#v").srcObject=stream}
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(console.warn));
+}
+</script></body></html>
